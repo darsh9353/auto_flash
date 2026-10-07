@@ -87,12 +87,12 @@ class FlashlightPage extends StatelessWidget {
                               ? [
                                   // White and yellow glow when ON
                                   BoxShadow(
-                                    color: Colors.white.withOpacity(0.5),
+                                    color: Colors.white.withAlpha(128),
                                     blurRadius: 80,
                                     spreadRadius: 20,
                                   ),
                                   BoxShadow(
-                                    color: Colors.amber.withOpacity(0.2),
+                                    color: Colors.amber.withAlpha(51),
                                     blurRadius: 50,
                                     spreadRadius: 10,
                                   ),
@@ -100,13 +100,13 @@ class FlashlightPage extends StatelessWidget {
                               : [
                                   // Subtle drop shadow when OFF
                                   BoxShadow(
-                                    color: Colors.black.withOpacity(0.6),
+                                    color: Colors.black.withAlpha(153),
                                     blurRadius: 30,
                                     spreadRadius: 5,
                                     offset: const Offset(0, 15),
                                   ),
                                   BoxShadow(
-                                    color: Colors.white.withOpacity(0.02),
+                                    color: Colors.white.withAlpha(5),
                                     blurRadius: 10,
                                     spreadRadius: -5,
                                     offset: const Offset(0, -5),
