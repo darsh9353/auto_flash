@@ -84,7 +84,7 @@ class FlashlightPage extends StatelessWidget {
                               ],
                       ),
                       child: Icon(
-                        Icons.power_settings_new_rounded,
+                        isOn ? Icons.flashlight_on : Icons.flashlight_off,
                         size: 90,
                         color: isOn ? const Color(0xFF121212) : Colors.grey[700],
                       ),
