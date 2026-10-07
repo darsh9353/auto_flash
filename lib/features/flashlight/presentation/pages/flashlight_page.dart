@@ -16,7 +16,7 @@ class FlashlightPage extends StatelessWidget {
           final isOn = state is FlashlightOnState;
           
           return Scaffold(
-            backgroundColor: isOn ? Colors.deepPurple[50] : Colors.deepPurple[900],
+            backgroundColor: isOn ? Colors.lightGreen[50] : Colors.blueGrey[900],
             appBar: _FlashlightAppBar(isOn: isOn),
             body: _FlashlightBody(isOn: isOn),
           );
@@ -46,7 +46,7 @@ class _FlashlightAppBar extends StatelessWidget implements PreferredSizeWidget {
     return AppBar(
       title: const Text('FLASHLIGHT'),
       centerTitle: true,
-      backgroundColor: isOn ? Colors.deepPurple : Colors.deepPurple[800],
+      backgroundColor: isOn ? Colors.lightGreen : Colors.blueGrey[800],
       foregroundColor: Colors.white,
       elevation: 4,
     );
@@ -83,7 +83,7 @@ class _FlashlightButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return IconButton(
       iconSize: 150,
-      color: isOn ? Colors.amber : Colors.grey[400],
+      color: isOn ? Colors.lightGreen[600] : Colors.grey[600],
       icon: Icon(isOn ? Icons.flashlight_on : Icons.flashlight_off),
       onPressed: () => context.read<FlashlightBloc>().add(ToggleFlashlightEvent()),
     );
@@ -101,7 +101,7 @@ class _FlashlightStatusText extends StatelessWidget {
       style: TextStyle(
         fontSize: 32,
         fontWeight: FontWeight.bold,
-        color: isOn ? Colors.deepPurple : Colors.deepPurple[200],
+        color: isOn ? Colors.lightGreen[900] : Colors.blueGrey[200],
       ),
     );
   }
