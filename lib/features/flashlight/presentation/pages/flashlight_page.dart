@@ -16,6 +16,7 @@ class FlashlightPage extends StatelessWidget {
           final isOn = state is FlashlightOnState;
           
           return Scaffold(
+            backgroundColor: isOn ? Colors.white : Colors.grey[900],
             appBar: _FlashlightAppBar(isOn: isOn),
             body: _FlashlightBody(isOn: isOn),
           );
@@ -29,11 +30,7 @@ class FlashlightPage extends StatelessWidget {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(state.message),
-          backgroundColor: Colors.redAccent,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
+          backgroundColor: Colors.red,
         ),
       );
     }
@@ -47,19 +44,11 @@ class _FlashlightAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     return AppBar(
-      title: const Text(
-        'FLASHLIGHT',
-        style: TextStyle(
-          fontWeight: FontWeight.w800,
-          letterSpacing: 4,
-          fontSize: 18,
-          color: Colors.white,
-        ),
-      ),
+      title: const Text('FLASHLIGHT'),
       centerTitle: true,
-      backgroundColor: isOn ? const Color(0xFF2C3E50) : const Color(0xFF0F2027),
-      elevation: isOn ? 10 : 0,
-      shadowColor: Colors.black45,
+      backgroundColor: isOn ? Colors.blue : Colors.grey[850],
+      foregroundColor: Colors.white,
+      elevation: 4,
     );
   }
 
@@ -73,33 +62,14 @@ class _FlashlightBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 500),
-      curve: Curves.easeInOut,
-      width: double.infinity,
-      height: double.infinity,
-      decoration: _buildBackgroundDecoration(),
-      child: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            _FlashlightButton(isOn: isOn),
-            const SizedBox(height: 60),
-            _FlashlightStatusText(isOn: isOn),
-          ],
-        ),
-      ),
-    );
-  }
-
-  BoxDecoration _buildBackgroundDecoration() {
-    return BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: isOn
-            ? const [Color(0xFF2C3E50), Color(0xFF1A252C)]
-            : const [Color(0xFF0F2027), Color(0xFF203A43), Color(0xFF2C5364)],
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          _FlashlightButton(isOn: isOn),
+          const SizedBox(height: 40),
+          _FlashlightStatusText(isOn: isOn),
+        ],
       ),
     );
   }
@@ -111,38 +81,12 @@ class _FlashlightButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => context.read<FlashlightBloc>().add(ToggleFlashlightEvent()),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 400),
-        curve: Curves.easeOutCubic,
-        height: 220,
-        width: 220,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: isOn ? Colors.white : const Color(0xFF182229),
-          boxShadow: _buildShadows(),
-        ),
-        child: Icon(
-          isOn ? Icons.flashlight_on : Icons.flashlight_off,
-          size: 90,
-          color: isOn ? const Color(0xFF2C3E50) : Colors.grey[600],
-        ),
-      ),
+    return IconButton(
+      iconSize: 150,
+      color: isOn ? Colors.yellow[700] : Colors.grey[600],
+      icon: Icon(isOn ? Icons.flashlight_on : Icons.flashlight_off),
+      onPressed: () => context.read<FlashlightBloc>().add(ToggleFlashlightEvent()),
     );
-  }
-
-  List<BoxShadow> _buildShadows() {
-    if (isOn) {
-      return [
-        BoxShadow(color: Colors.white.withAlpha(128), blurRadius: 80, spreadRadius: 20),
-        BoxShadow(color: Colors.amber.withAlpha(51), blurRadius: 50, spreadRadius: 10),
-      ];
-    }
-    return [
-      BoxShadow(color: Colors.black.withAlpha(153), blurRadius: 30, spreadRadius: 5, offset: const Offset(0, 15)),
-      BoxShadow(color: Colors.white.withAlpha(5), blurRadius: 10, spreadRadius: -5, offset: const Offset(0, -5)),
-    ];
   }
 }
 
@@ -152,15 +96,13 @@ class _FlashlightStatusText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedDefaultTextStyle(
-      duration: const Duration(milliseconds: 400),
+    return Text(
+      isOn ? 'ON' : 'OFF',
       style: TextStyle(
-        fontSize: 28,
+        fontSize: 32,
         fontWeight: FontWeight.bold,
-        letterSpacing: 8,
-        color: isOn ? Colors.white : Colors.white54,
+        color: isOn ? Colors.black87 : Colors.white54,
       ),
-      child: Text(isOn ? 'ON' : 'OFF'),
     );
   }
 }
