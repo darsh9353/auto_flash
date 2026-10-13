@@ -32,3 +32,16 @@ class FlashlightErrorState extends FlashlightState {
   final String message;
   FlashlightErrorState(this.message);
 }
+
+/// State emitted when an informational message should be displayed to the user
+class FlashlightMessageState extends FlashlightLoadedState {
+  final String message;
+  final bool isSuccess;
+
+  FlashlightMessageState(
+    this.message, {
+    this.isSuccess = true,
+    required super.isManualTorchOn,
+    required super.isAutoServiceActive,
+  });
+}

@@ -19,6 +19,6 @@ abstract class FlashlightRepository {
   /// Checks if the background automation service is currently active
   Future<bool> isServiceRunning();
 
-  /// Requests exemption from OEM battery optimizations
-  Future<void> requestBatteryOptimization();
+  /// Requests exemption from OEM battery optimizations and returns status
+  Future<String> requestBatteryOptimization();
 }

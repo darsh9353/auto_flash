@@ -15,7 +15,7 @@ class ManageAutoServiceUseCase {
   /// Checks whether the service is currently active
   Future<bool> isRunning() => repository.isServiceRunning();
 
-  /// Prompts user to exempt app from battery saving restrictions
-  Future<void> requestBatteryOptimization() =>
+  /// Prompts user to exempt app from battery saving restrictions and returns status
+  Future<String> requestBatteryOptimization() =>
       repository.requestBatteryOptimization();
 }

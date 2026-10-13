@@ -77,17 +77,38 @@ class MainActivity : FlutterActivity() {
                     }
 
                     "requestBatteryExemption" -> {
-                        // Launches Android system dialog to exempt app from battery optimizations (stops OEM kills)
+                        // Requests battery optimization exemption with multi-tier fallback for OEM devices
                         val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                            if (!powerManager.isIgnoringBatteryOptimizations(packageName)) {
-                                val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                                    data = Uri.parse("package:$packageName")
+                            if (powerManager.isIgnoringBatteryOptimizations(packageName)) {
+                                result.success("ALREADY_EXEMPTED")
+                            } else {
+                                try {
+                                    // Try direct system prompt first
+                                    val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                                        data = Uri.parse("package:$packageName")
+                                    }
+                                    startActivity(intent)
+                                    result.success("PROMPT_OPENED")
+                                } catch (e: Exception) {
+                                    try {
+                                        // Fallback 1: Battery optimization settings list
+                                        val fallbackIntent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                                        startActivity(fallbackIntent)
+                                        result.success("SETTINGS_OPENED")
+                                    } catch (e2: Exception) {
+                                        // Fallback 2: General app info settings
+                                        val appDetailsIntent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                            data = Uri.parse("package:$packageName")
+                                        }
+                                        startActivity(appDetailsIntent)
+                                        result.success("SETTINGS_OPENED")
+                                    }
                                 }
-                                startActivity(intent)
                             }
+                        } else {
+                            result.success("NOT_SUPPORTED")
                         }
-                        result.success(null)
                     }
 
                     else -> {

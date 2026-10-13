@@ -58,6 +58,33 @@ class _FlashlightPageState extends State<FlashlightPage> {
           backgroundColor: Colors.redAccent,
         ),
       );
+    } else if (state is FlashlightMessageState) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              Icon(
+                state.isSuccess
+                    ? Icons.check_circle_outline
+                    : Icons.info_outline,
+                color: Colors.white,
+                size: 20,
+              ),
+              const SizedBox(width: 10),
+              Expanded(child: Text(state.message)),
+            ],
+          ),
+          backgroundColor: state.isSuccess
+              ? const Color(0xFF2E7D32)
+              : const Color(0xFF1565C0),
+          duration: const Duration(seconds: 4),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      );
     }
   }
 }

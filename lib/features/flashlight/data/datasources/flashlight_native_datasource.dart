@@ -58,10 +58,13 @@ class FlashlightNativeDataSource {
     }
   }
 
-  /// Opens the system battery optimization screen so user can whitelist the app
-  Future<void> requestBatteryExemption() async {
+  /// Requests battery optimization exemption and returns status string:
+  /// 'ALREADY_EXEMPTED', 'PROMPT_OPENED', 'SETTINGS_OPENED', or 'NOT_SUPPORTED'
+  Future<String> requestBatteryExemption() async {
     try {
-      await _channel.invokeMethod('requestBatteryExemption');
+      final String? result =
+          await _channel.invokeMethod<String>('requestBatteryExemption');
+      return result ?? 'UNKNOWN';
     } on PlatformException catch (e) {
       throw Exception('Failed to request battery exemption: ${e.message}');
     }

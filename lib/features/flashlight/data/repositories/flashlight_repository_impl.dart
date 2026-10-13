@@ -28,6 +28,6 @@ class FlashlightRepositoryImpl implements FlashlightRepository {
   Future<bool> isServiceRunning() => dataSource.isServiceRunning();
 
   @override
-  Future<void> requestBatteryOptimization() =>
+  Future<String> requestBatteryOptimization() =>
       dataSource.requestBatteryExemption();
 }

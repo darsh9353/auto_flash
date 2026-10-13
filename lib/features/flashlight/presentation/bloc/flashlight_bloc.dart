@@ -55,10 +55,34 @@ class FlashlightBloc extends Bloc<FlashlightEvent, FlashlightState> {
       }
     });
 
-    // Opens battery optimization settings
+    // Requests battery optimization exemption and provides feedback message to the user
     on<RequestBatteryOptimizationEvent>((event, emit) async {
       try {
-        await manageAutoService.requestBatteryOptimization();
+        final status = await manageAutoService.requestBatteryOptimization();
+        if (status == 'ALREADY_EXEMPTED') {
+          emit(FlashlightMessageState(
+            'App is already exempt from battery optimization.',
+            isSuccess: true,
+            isManualTorchOn: _isManualTorchOn,
+            isAutoServiceActive: _isAutoServiceActive,
+          ));
+        } else if (status == 'PROMPT_OPENED') {
+          emit(FlashlightMessageState(
+            'Please tap "Allow" on the system dialog.',
+            isSuccess: true,
+            isManualTorchOn: _isManualTorchOn,
+            isAutoServiceActive: _isAutoServiceActive,
+          ));
+        } else if (status == 'SETTINGS_OPENED') {
+          emit(FlashlightMessageState(
+            'Opened Settings. Set Battery to "Unrestricted" or "Don\'t optimize".',
+            isSuccess: true,
+            isManualTorchOn: _isManualTorchOn,
+            isAutoServiceActive: _isAutoServiceActive,
+          ));
+        } else {
+          emit(_buildLoadedState());
+        }
       } catch (e) {
         emit(FlashlightErrorState(e.toString()));
       }
