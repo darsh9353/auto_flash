@@ -1,56 +1,110 @@
 package com.example.flashlight_method_channel
 
+import android.app.ActivityManager
 import android.content.Context
+import android.content.Intent
 import android.hardware.camera2.CameraManager
+import android.net.Uri
+import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.annotation.NonNull
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
-    // Defines the unique channel name to communicate with Dart
     private val CHANNEL = "com.example.flashlight/control"
 
     override fun configureFlutterEngine(@NonNull flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        
-        // Sets up a listener for method calls from Flutter
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
-            // Retrieve the Android CameraManager service
-            val cameraManager = getSystemService(Context.CAMERA_SERVICE) as CameraManager
-            
-            try {
-                // Get a list of all available cameras on the device
-                val cameraIdList = cameraManager.cameraIdList
-                
-                // Return an error to Flutter if the device has no cameras
-                if (cameraIdList.isEmpty()) {
-                    result.error("UNAVAILABLE", "No camera available on device.", null)
-                    return@setMethodCallHandler
-                }
-                
-                // We use the first camera in the list (usually the back-facing camera with the torch)
-                val cameraId = cameraIdList[0]
 
-                // Handle the specific method called from Dart
+        // Sets up a listener for method calls coming from the Flutter Dart layer
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
+            val cameraManager = getSystemService(Context.CAMERA_SERVICE) as CameraManager
+
+            try {
                 when (call.method) {
+                    // --- Manual Torch Controls ---
                     "turnOn" -> {
-                        cameraManager.setTorchMode(cameraId, true) // Turn torch ON
-                        result.success(null) // Send success response back to Flutter
+                        // Immediately turns the camera flash LED ON for user-controlled manual activation
+                        val cameraId = getFirstCameraId(cameraManager)
+                        if (cameraId != null) {
+                            cameraManager.setTorchMode(cameraId, true)
+                            result.success(null)
+                        } else {
+                            result.error("UNAVAILABLE", "No camera with flash available on device.", null)
+                        }
                     }
+
                     "turnOff" -> {
-                        cameraManager.setTorchMode(cameraId, false) // Turn torch OFF
-                        result.success(null) // Send success response back to Flutter
+                        // Immediately turns the camera flash LED OFF for user-controlled manual deactivation
+                        val cameraId = getFirstCameraId(cameraManager)
+                        if (cameraId != null) {
+                            cameraManager.setTorchMode(cameraId, false)
+                            result.success(null)
+                        } else {
+                            result.error("UNAVAILABLE", "No camera with flash available on device.", null)
+                        }
                     }
+
+                    // --- Background Automation Service Controls ---
+                    "startAutoService" -> {
+                        // Launches AutoFlashlightService as a foreground service for 24/7 background monitoring
+                        val serviceIntent = Intent(this, AutoFlashlightService::class.java)
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            startForegroundService(serviceIntent)
+                        } else {
+                            startService(serviceIntent)
+                        }
+                        result.success(null)
+                    }
+
+                    "stopAutoService" -> {
+                        // Terminates AutoFlashlightService and unregisters sensors to save battery
+                        val serviceIntent = Intent(this, AutoFlashlightService::class.java)
+                        stopService(serviceIntent)
+                        result.success(null)
+                    }
+
+                    "isServiceRunning" -> {
+                        // Checks if AutoFlashlightService is actively executing in the OS to sync the UI toggle switch
+                        val activityManager = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+                        @Suppress("DEPRECATION")
+                        val isRunning = activityManager.getRunningServices(Integer.MAX_VALUE)
+                            .any { it.service.className == AutoFlashlightService::class.java.name }
+                        result.success(isRunning)
+                    }
+
+                    "requestBatteryExemption" -> {
+                        // Launches Android system dialog to exempt app from battery optimizations (stops OEM kills)
+                        val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                            if (!powerManager.isIgnoringBatteryOptimizations(packageName)) {
+                                val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                                    data = Uri.parse("package:$packageName")
+                                }
+                                startActivity(intent)
+                            }
+                        }
+                        result.success(null)
+                    }
+
                     else -> {
-                        // If an unknown method is called, return 'not implemented'
                         result.notImplemented()
                     }
                 }
             } catch (e: Exception) {
-                // Catch any hardware/permission errors and send them back to Flutter
-                result.error("ERROR", "Flashlight error: ${e.message}", null)
+                result.error("ERROR", "Native operation failed: ${e.message}", null)
             }
         }
+    }
+
+    /**
+     * Safely retrieves the first available camera ID with flashlight capability
+     */
+    private fun getFirstCameraId(cameraManager: CameraManager): String? {
+        val cameraIdList = cameraManager.cameraIdList
+        return if (cameraIdList.isNotEmpty()) cameraIdList[0] else null
     }
 }
