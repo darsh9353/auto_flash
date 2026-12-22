@@ -7,7 +7,7 @@ class FakeFlashlightRepository extends Fake implements FlashlightRepository {
   final calls = <String>[];
 
   @override
-  Future<void> turnOn() async => calls.add('turnOn');
+  Future<void> turnOff() async => calls.add('turnOn');
 
   @override
   Future<void> turnOff() async => calls.add('turnOff');
