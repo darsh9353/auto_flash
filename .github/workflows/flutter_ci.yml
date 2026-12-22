@@ -11,6 +11,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # Same version as local development. Upgrade both together.
+  FLUTTER_VERSION: "3.44.2"
+
 jobs:
   analyze-and-test:
     name: Analyze and test
@@ -25,8 +29,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
-          # Same version as local development. Upgrade both together.
-          flutter-version: "3.44.2"
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           # Caches the Flutter SDK and pub packages between runs.
           cache: true
 
@@ -43,3 +46,45 @@ jobs:
       - name: Report result
         if: always()
         run: echo "Flutter CI result - ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+
+  build-apk:
+    name: Build release APK
+    # Starts only after the checks pass, and only for code pushed to master.
+    needs: analyze-and-test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+          # Caches the Gradle files that Android builds download.
+          cache: gradle
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # Signed with a debug key for now, so this APK is for practice only.
+      - name: Build APK
+        run: flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
