@@ -1,9 +1,11 @@
 # Checks every push to master, and every pull request that targets master.
+# Pushing a version tag such as v1.0.0 also publishes a GitHub Release.
 name: Flutter CI
 
 on:
   push:
     branches: [master]
+    tags: ["v*"]
   pull_request:
     branches: [master]
 
@@ -49,7 +51,7 @@ jobs:
 
   build-apk:
     name: Build release APK
-    # Starts only after the checks pass, and only for code pushed to master.
+    # Starts only after the checks pass, and only for pushes to master or version tags.
     needs: analyze-and-test
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
@@ -58,6 +60,16 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+
+      # Tag v1.2.3 must match "version: 1.2.3+N" in pubspec.yaml.
+      - name: Check tag matches app version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          app_version=$(sed -nE 's/^version: *([^+ ]+).*/\1/p' pubspec.yaml)
+          if [ "$GITHUB_REF_NAME" != "v$app_version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match pubspec.yaml version $app_version."
+            exit 1
+          fi
 
       - name: Set up Java
         uses: actions/setup-java@v6
@@ -116,3 +128,33 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 7
+
+  release:
+    name: Publish GitHub Release
+    needs: build-apk
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Only this job may write to the repository, because it creates the release.
+    permissions:
+      contents: write
+
+    steps:
+      # Uses the APK that build-apk already built, signed and checked.
+      - name: Download APK
+        uses: actions/download-artifact@v8
+        with:
+          name: app-release-apk
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          apk="auto_flash-$GITHUB_REF_NAME.apk"
+          mv app-release.apk "$apk"
+          gh release create "$GITHUB_REF_NAME" "$apk" \
+            --title "Auto Flash $GITHUB_REF_NAME" \
+            --generate-notes \
+            --verify-tag \
+            --prerelease
