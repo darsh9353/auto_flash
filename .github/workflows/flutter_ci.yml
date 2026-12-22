@@ -1,0 +1,45 @@
+# Checks every push to master, and every pull request that targets master.
+name: Flutter CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+# The job only needs to read the code, so its token gets no write access.
+permissions:
+  contents: read
+
+jobs:
+  analyze-and-test:
+    name: Analyze and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          # Same version as local development. Upgrade both together.
+          flutter-version: "3.44.2"
+          # Caches the Flutter SDK and pub packages between runs.
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze code
+        run: flutter analyze
+
+      - name: Run tests
+        run: flutter test
+
+      # always() makes this run even when an earlier step failed.
+      - name: Report result
+        if: always()
+        run: echo "Flutter CI result - ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
